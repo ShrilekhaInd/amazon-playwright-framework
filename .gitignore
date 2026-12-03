@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Playwright output
+test-results/
+playwright-report/
+blob-report/
+reports/
+logs/
+
+# Auth artefacts: session cookies and storage state must NEVER be committed
+.auth/
+
+# Environment files (only the example is tracked)
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store

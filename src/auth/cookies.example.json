@@ -1,0 +1,29 @@
+[
+  {
+    "name": "session-id",
+    "value": "REPLACE_ME",
+    "domain": ".amazon.in",
+    "path": "/",
+    "httpOnly": false,
+    "secure": true,
+    "sameSite": "Lax"
+  },
+  {
+    "name": "session-token",
+    "value": "REPLACE_ME",
+    "domain": ".amazon.in",
+    "path": "/",
+    "httpOnly": true,
+    "secure": true,
+    "sameSite": "Lax"
+  },
+  {
+    "name": "at-acbin",
+    "value": "REPLACE_ME",
+    "domain": ".amazon.in",
+    "path": "/",
+    "httpOnly": true,
+    "secure": true,
+    "sameSite": "Lax"
+  }
+]

@@ -1,0 +1,89 @@
+name: Playwright tests
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      grep:
+        description: 'Tag filter, e.g. @smoke or "@search|@cart"'
+        required: false
+        default: '@smoke'
+  # Nightly regression (uncomment to enable):
+  # schedule:
+  #   - cron: '30 20 * * *' # 02:00 IST
+
+permissions:
+  contents: read
+  # id-token: write   # required only for the AWS OIDC step below
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-checks:
+    name: Lint and type-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+
+  e2e:
+    name: E2E (${{ matrix.project }})
+    needs: static-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit]
+    env:
+      CI: true
+      AUTH_MODE: guest
+      # Cookie auth in CI: store the base64-encoded cookie JSON as a repository
+      # secret, then switch AUTH_MODE to `cookies`.
+      # AUTH_MODE: cookies
+      # AMAZON_COOKIES_B64: ${{ secrets.AMAZON_COOKIES_B64 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install browser
+        run: npx playwright install --with-deps ${{ matrix.project }}
+
+      # ---- AWS Secrets Manager (reference, disabled) --------------------------
+      # Uses GitHub OIDC, so no long-lived AWS keys are stored in the repository.
+      # Requires `id-token: write` above and SECRETS_SOURCE=aws.
+      #
+      # - name: Configure AWS credentials
+      #   uses: aws-actions/configure-aws-credentials@v4
+      #   with:
+      #     role-to-assume: arn:aws:iam::<ACCOUNT_ID>:role/<ROLE_WITH_GetSecretValue>
+      #     aws-region: ap-south-1
+
+      - name: Run tests
+        run: npx playwright test --project=${{ matrix.project }} --grep "${{ github.event.inputs.grep || '@smoke' }}"
+
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ matrix.project }}
+          path: |
+            reports/
+            logs/
+            test-results/
+          retention-days: 14
